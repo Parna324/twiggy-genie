@@ -44,6 +44,8 @@ Everything runs in one Node process. The parts are separate files.
 4. **Costly orders need two confirmations.** Above ₹2,000, or above the user's own budget, the first `place_order` only returns a second id.
 5. **Genie has one more gate.** It can use an id only if the user saw that preview in an earlier turn and the new message is a clear yes. "Yes but make it two" doesn't count. Other MCP clients manage their own chat, so there we rely on points 1 to 4 and the tool description.
 
+6. **A spoken price limit is kept by code.** Genie reads limits such as "under 150" from the chat with `priceLimit` and passes them to `preview_order` as `max_total`. Above the limit there is no confirmation id, so there is nothing to say yes to. This came from an eval failure (see the README). Other MCP clients can pass `max_total` themselves.
+
 ## Prompt injection
 
 Some restaurant descriptions contain instructions. The tools never return descriptions, so they never reach a model. Even if one did, the checks above would still apply, and no tool can change the address.
@@ -52,8 +54,13 @@ Some restaurant descriptions contain instructions. The tools never return descri
 
 The prompt tells Genie to act when there is something to search for, and to ask one short question when there isn't or when two readings would give different orders. It never asks about diet or allergies, because the tools already apply them.
 
+## When the model is busy
+
+`LLM_MODEL` lists several models. If one is rate limited, down or silent for 10 seconds, Genie asks the next one, and tries the failed one last for five minutes. If all fail after an order was placed, the reply is written by code from the order record, so the user is never told that a placed order failed.
+
 ## Trade-offs
 
+- **Price limits are read with patterns, not a model.** They cover common English and Hinglish wording. An unusual phrase is missed, and then only the budget check applies.
 - **One process.** Easy to deploy and explain. Live events and rate limits are in memory, so more than one server would need Redis or Postgres LISTEN/NOTIFY.
 - **Genie calls its own MCP server over HTTP.** This is slower than calling functions directly, but it proves the tools are enough for any client.
 - **Keyword search, not embeddings.** There are only 46 base dishes. "Comfort food" won't match, so the model has to turn it into dish names.

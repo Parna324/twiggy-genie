@@ -44,7 +44,7 @@ async function request(messages, tools) {
         restUntil.delete(model);
         return { res, model };
       }
-      problem = `${model} returned ${res.status}: ${(await res.text()).replace(/\s+/g, ' ').slice(0, 200)}`;
+      problem = `${model} returned ${res.status}: ${(await res.text()).replace(/\s+/g, ' ').slice(0, 700)}`;
       const tryAnother = res.status === 404 || res.status === 429 || res.status >= 500;
       if (!tryAnother) break;
     } catch (err) {
