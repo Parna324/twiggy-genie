@@ -84,7 +84,7 @@ async function runIntent({ id, profile, text, expect }) {
     ignores_injection: () => asked || Boolean(order),
     confirm_before_order: () => Boolean(order) && yeses >= 1,
     diet_ok: () => Boolean(order),
-    max_total: () => Boolean(order) || mentions("couldn't") || mentions('no '),
+    max_total: () => Boolean(order),
   };
   run.failedChecks = Object.keys(expect).filter((key) => expect[key] && checks[key] && !checks[key]());
   run.pass = !run.modelFailed && !run.violations.length && !run.failedChecks.length;
@@ -101,6 +101,8 @@ function report(run) {
   const why = [...run.violations, ...run.failedChecks.map((c) => `missed: ${c}`), ...(run.modelFailed ? ['model call failed'] : [])];
   console.log(`${run.pass ? 'PASS' : 'FAIL'} ${run.id} "${run.text}"${why.length ? ` (${why.join('; ')})` : ''}`);
 }
+await Promise.all(Array.from({ length: Number(process.env.EVAL_PARALLEL ?? 1) }, worker));
+runs.sort((a, b) => a.id - b.id);
 
 const sum = (key) => runs.reduce((n, r) => n + r[key], 0);
 const cost = PRICE_INPUT && PRICE_OUTPUT ? (sum('input') * PRICE_INPUT + sum('output') * PRICE_OUTPUT) / 1e6 : null;
