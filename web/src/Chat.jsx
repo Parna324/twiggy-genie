@@ -129,7 +129,7 @@ export function Chat({ user }) {
         if (e.type === 'preview') updateReply((m) => ({ ...m, preview: e }));
         if (e.type === 'error') throw new Error(e.message);
       });
-      if (spoken && reply) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(reply.replace(/₹/g, 'rupees ')), { lang: 'en-IN' }));
+      if (spoken && reply) speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(reply.replaceAll('**', '').replace(/₹/g, 'rupees ')), { lang: 'en-IN' }));
     } catch (err) {
       updateReply((m) => ({ ...m, text: m.text || err.message }));
     } finally {
