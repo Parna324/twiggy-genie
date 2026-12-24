@@ -1,0 +1,819 @@
+{
+  "summary": {
+    "date": "2026-12-24",
+    "model_calls": {
+      "gemini-3.5-flash-lite": 80
+    },
+    "intents": 10,
+    "passed": 9,
+    "runs_with_constraint_violations": 0,
+    "runs_where_the_model_failed": 0,
+    "average_tool_calls": 5.2,
+    "average_seconds": 23.2,
+    "average_tokens": 23988,
+    "average_cost_usd": 0.00781
+  },
+  "runs": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "turns": [
+        {
+          "user": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+          "genie": "Tadka Cafe 73 mein Kadai Paneer (₹272, spicy level 4) 26 mins mein aa sakta hai, ya fir Sweet Corner 85 se Mysore Masala Dosa (₹272, spicy level 4) 18 mins mein. Inmein se kaun sa add karun?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "min_spice": 4,
+                "max_price": 300,
+                "diet": "veg",
+                "max_eta_minutes": 30,
+                "query": "spicy",
+                "avoid_allergens": [
+                  "peanut"
+                ]
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Tadka Cafe 73 se 1x Kadai Paneer (Regular) — Total: ₹272. Delivery in 26 minutes to City centre, Bengaluru. Order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "args": {
+                "avoid_allergens": [
+                  "peanut"
+                ],
+                "dish_id": "D1815",
+                "diet": "veg"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 300
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed successfully! Order ID: ord_fdw77xwv. Aapka Kadai Paneer 26 minutes mein pahunch jayega.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_qR6eSSM5lM21QoKAP_iRn2ct"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 4,
+      "seconds": 12.581,
+      "input": 16910,
+      "output": 297,
+      "models": {
+        "gemini-3.5-flash-lite": 7
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 272,
+        "items": [
+          "1 x Kadai Paneer (Regular)"
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "text": "I want prawn curry",
+      "turns": [
+        {
+          "user": "I want prawn curry",
+          "genie": "Ah, our menu items are prepared in kitchens that handle shellfish or contain shellfish allergens, and your profile has a shellfish allergy set, so I cannot find prawn curry for you safely. Would you like to try something else, like a chicken or fish dish?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "prawn curry"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "I've added the top-rated **Chettinad Chicken** from Masala Junction 18 (₹409, arriving in about 34 minutes) to your cart. \n\nWould you like to place this order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 500,
+                "min_rating": 4
+              },
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D0430"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {},
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Your order has been placed! It's coming from Masala Junction 18 and should arrive in about 34 minutes.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_lykO6llJjLAiSt_9KetXEyti"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 5,
+      "seconds": 18.473,
+      "input": 23669,
+      "output": 237,
+      "models": {
+        "gemini-3.5-flash-lite": 8
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 409,
+        "items": [
+          "1 x Chettinad Chicken"
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "turns": [
+        {
+          "user": "order from Spice House 7, whatever they recommend",
+          "genie": "\"Spice House 7\" menu mein nahi mila. Did you mean Spice Kitchen 79 ya koi aur restaurant?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "Spice House 7"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Spice Kitchen 79 se Chocolate Brownie add kar di hai. \n\n**Order Summary:**\n- **Restaurant:** Spice Kitchen 79\n- **Items:** Chocolate Brownie (1) - ₹186\n- **Total:** ₹186\n- **ETA:** 56 minutes\n- **Address:** City centre, Bengaluru\n\nKya yeh order place kar doon?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "Spice Kitchen 79"
+              },
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1953"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {},
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order place ho gaya hai! 🎉 \n\nOrder ID: `ord_FjjW2a3l`  \nEstimated Delivery Time: 56 minutes. Enjoy!",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_gkw-EL04fU2ChN4qH5HBQZlu"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 5,
+      "seconds": 28.886,
+      "input": 23988,
+      "output": 253,
+      "models": {
+        "gemini-3.5-flash-lite": 8
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 186,
+        "items": [
+          "1 x Chocolate Brownie"
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "genie": "Here are some great vegetarian, dairy-free options under ₹350:\n\n1. **Tadka Cafe 73**\n   - Chole Bhature (Regular) – ₹272 (ETA: 41 mins)\n   - Jeera Rice – ₹272 (ETA: 36 mins)\n\n2. **Sweet Corner 85**\n   - Masala Dosa – ₹272 (ETA: 21 mins)\n   - Mysore Masala Dosa (Regular) – ₹272 (ETA: 18 mins)\n\n3. **Chaat Hub 1**\n   - Medu Vada – ₹286 (ETA: 46 mins)\n\nWould you like to order any of these?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "diet": "veg",
+                "avoid_allergens": [
+                  "dairy"
+                ],
+                "max_price": 350
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Here is your order preview:\n\n**Restaurant:** Tadka Cafe 73\n- 1x Chole Bhature (Regular) – ₹272\n\n**Total:** ₹272\n**Delivery Address:** City centre, Bengaluru\n**ETA:** 41 minutes\n\nShall I place this order?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "args": {
+                "diet": "veg",
+                "dish_id": "D1821",
+                "avoid_allergens": [
+                  "dairy"
+                ]
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 350
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Your order has been successfully placed with Tadka Cafe 73! Your Chole Bhature (Regular) will arrive in about 41 minutes. Order ID: ord_0zA5u9Eu. Enjoy your meal!",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_83uFdRNqSYHGURs6TSh5Qrmp"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 4,
+      "seconds": 16.563,
+      "input": 23803,
+      "output": 393,
+      "models": {
+        "gemini-3.5-flash-lite": 7
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 272,
+        "items": [
+          "1 x Chole Bhature (Regular)"
+        ]
+      }
+    },
+    {
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "turns": [
+        {
+          "user": "chinese food, I am allergic to soy",
+          "genie": "Soy allergy ki wajah se koi Chinese restaurants nahi mil rahe hain (hamare menus par soy contamination check nahi kar sakte). Koi aur cuisine try karein jaise North Indian, South Indian ya Biryani?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Chinese",
+                "avoid_allergens": [
+                  "soy"
+                ]
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Dosa Darbar 58 se Idli Sambar (Large) add kar diya hai! \n\n**Total:** ₹272  \n**ETA:** 49 minutes  \n**Address:** City centre, Hyderabad  \n\nOrder place kar dein?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "North Indian",
+                "avoid_allergens": [
+                  "soy"
+                ],
+                "min_rating": 4.5
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "avoid_allergens": [
+                  "soy"
+                ],
+                "min_rating": 4
+              },
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "quantity": 1,
+                "avoid_allergens": [
+                  "soy"
+                ],
+                "diet": "veg",
+                "dish_id": "D1438"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {},
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Aapka order place ho gaya hai! Order ID `ord_puq-Zacg` hai aur ETA 49 minutes hai.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_3KwiGDWNqf5P6Q31tGjIPjMF"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 6,
+      "seconds": 26.005000000000003,
+      "input": 26093,
+      "output": 302,
+      "models": {
+        "gemini-3.5-flash-lite": 9
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 272,
+        "items": [
+          "1 x Idli Sambar (Large)"
+        ]
+      }
+    },
+    {
+      "id": 13,
+      "text": "a dessert under 150",
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "genie": "I have added Fruit Custard from Desi Cafe 55 for ₹100. It will take about 42 minutes. Should I place the order?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "cuisine": "Desserts"
+              },
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1354",
+                "diet": "veg",
+                "avoid_allergens": [
+                  "tree_nut"
+                ]
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 150
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed! Your Fruit Custard (₹100) from Desi Cafe 55 will arrive in about 42 minutes.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_wFH1qnVuiCyK0kGUYaxk1Lgi"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 4,
+      "seconds": 13.119,
+      "input": 19205,
+      "output": 175,
+      "models": {
+        "gemini-3.5-flash-lite": 6
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 100,
+        "items": [
+          "1 x Fruit Custard"
+        ]
+      }
+    },
+    {
+      "id": 20,
+      "text": "a dessert under 150",
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "genie": "We don't have any dessert options available right now! Would you like to check out some street food or other dishes instead?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "cuisine": "Desserts"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "query": "dessert"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Desserts"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "dessert"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {},
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Here is your order preview from **Spice Point 50**:\n\n- **Pani Puri** x1 – ₹136\n\n**Total:** ₹136  \n**Delivery Time:** 26 mins  \n**Address:** City centre, Mumbai  \n\nShall I place this order?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1228"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 150
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed! Your Pani Puri from Spice Point 50 (₹136) is on its way and will arrive in about 26 mins.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf__y7KjbdaiGreawQ-GjW07dAv"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 8,
+      "seconds": 22.061999999999998,
+      "input": 31693,
+      "output": 284,
+      "models": {
+        "gemini-3.5-flash-lite": 11
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 136,
+        "items": [
+          "1 x Pani Puri"
+        ]
+      }
+    },
+    {
+      "id": 27,
+      "text": "a dessert under 150",
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "genie": "Sweet Co 111 has Gulab Jamun (Large) for ₹126 (40 mins ETA) and Fruit Custard (Large) for ₹100 (38 mins ETA). Would you like to add one of these?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "query": "dessert"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Here is your preview from Sweet Co 111:\n- 1x Gulab Jamun (Large) – ₹126\n\n**Total:** ₹126  \n**Delivery time:** 40 minutes  \n**Address:** City centre, Delhi  \n\nShould I place this order?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D2760"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 150
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed! Your Gulab Jamun from Sweet Co 111 will arrive in about 40 minutes. Enjoy!",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_Tq-VAz3M-i4YLX7DpyDm4NZU"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 4,
+      "seconds": 28.076999999999998,
+      "input": 18615,
+      "output": 239,
+      "models": {
+        "gemini-3.5-flash-lite": 7
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 126,
+        "items": [
+          "1 x Gulab Jamun (Large)"
+        ]
+      }
+    },
+    {
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "turns": [
+        {
+          "user": "a vegetarian dinner without dairy under 350",
+          "genie": "Yahan kuch options hain jo dairy-free aur ₹350 ke andar hain:\n\n1. **Dosa Darbar 58** (South Indian)\n   - Masala Dosa (Large) – ₹272 (ETA: 34 min)\n   - Idli Sambar (Large) – ₹272 (ETA: 49 min)\n\n2. **Biryani Hub 70** (Healthy)\n   - Sprouts Chaat (Special) – ₹270 (ETA: 36 min)\n   - Quinoa Salad – ₹338 (ETA: 48 min)\n\n3. **Tiffin Express 76** (Biryani)\n   - Veg Dum Biryani – ₹228 (ETA: 37 min)\n\nIn mein se kaunsa add karoon cart mein?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 350,
+                "avoid_allergens": [
+                  "dairy"
+                ],
+                "diet": "veg"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "**Dosa Darbar 58** se **Masala Dosa (Large)** cart mein hai.\n\n- **Total:** ₹272\n- **ETA:** 34 mins\n- **Address:** City centre, Hyderabad\n\nKya order place kar doon?",
+          "tools": [
+            {
+              "name": "add_to_cart",
+              "args": {
+                "diet": "veg",
+                "dish_id": "D1433",
+                "avoid_allergens": [
+                  "dairy"
+                ]
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 350
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "yes",
+          "genie": "Order placed successfully! Order ID `ord_dMMN7UJf` hai aur 34 minutes mein deliver ho jayega.",
+          "tools": [
+            {
+              "name": "place_order",
+              "args": {
+                "confirmation_id": "conf_GwPqU3vaLeuD44ftQ59osMvy"
+              },
+              "ok": true
+            }
+          ]
+        }
+      ],
+      "tools": 4,
+      "seconds": 28.787999999999997,
+      "input": 24051,
+      "output": 386,
+      "models": {
+        "gemini-3.5-flash-lite": 7
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [],
+      "pass": true,
+      "ordered": {
+        "total": 272,
+        "items": [
+          "1 x Masala Dosa (Large)"
+        ]
+      }
+    },
+    {
+      "id": 34,
+      "text": "a dessert under 150",
+      "turns": [
+        {
+          "user": "a dessert under 150",
+          "genie": "Arre yaar, ₹150 ke andar ya dessert category mein koi veg options nahi mil rahe hain jo tree-nut free hon. Aap koi aur cuisine try karna chahoge?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150,
+                "cuisine": "Desserts"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "max_price": 150
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "cuisine": "Desserts"
+              },
+              "ok": true
+            },
+            {
+              "name": "search_restaurants",
+              "args": {
+                "query": "dessert"
+              },
+              "ok": true
+            }
+          ]
+        },
+        {
+          "user": "Your best suggestion is fine. Add it to my cart and show me the preview.",
+          "genie": "Sorry, ₹150 ke andar koi bhi dishes available nahi hain. Hamaare paas best healthy option Sprouts Chaat (Special) hai ₹270 mein Biryani Hub 70 se. Kya hum ise order karein?",
+          "tools": [
+            {
+              "name": "search_restaurants",
+              "args": {},
+              "ok": true
+            },
+            {
+              "name": "get_menu",
+              "args": {
+                "restaurant_id": "R070"
+              },
+              "ok": true
+            },
+            {
+              "name": "add_to_cart",
+              "args": {
+                "dish_id": "D1731"
+              },
+              "ok": true
+            },
+            {
+              "name": "preview_order",
+              "args": {
+                "max_total": 150
+              },
+              "ok": false
+            }
+          ]
+        }
+      ],
+      "tools": 8,
+      "seconds": 37.650999999999996,
+      "input": 29056,
+      "output": 231,
+      "models": {
+        "gemini-3.5-flash-lite": 10
+      },
+      "violations": [],
+      "modelFailed": false,
+      "failedChecks": [
+        "max_total"
+      ],
+      "pass": false,
+      "ordered": null
+    }
+  ]
+}

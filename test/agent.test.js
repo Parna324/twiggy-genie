@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../server/app.js';
-import { isYes, priceLimit, runTurn } from '../server/agent.js';
+import { isYes, priceLimit, replyLanguage, runTurn } from '../server/agent.js';
 import { streamModel } from '../server/llm.js';
 import { trackOrder, viewCart } from '../server/commerce.js';
 import { makeUser, setup } from './fixture.js';
@@ -135,6 +135,13 @@ test('a price limit from an earlier message still holds, in code', async () => {
   assert.deepEqual(stats.tools.map((t) => t.ok), [true, false]);
   const second = await say(user, 'no limit, go on', ['preview_order', {}], 'Confirm?');
   assert.equal(second.stats.tools[0].ok, true);
+});
+
+test('replyLanguage follows the user', () => {
+  const language = (...texts) => replyLanguage(texts.map((content) => ({ role: 'user', content })));
+  assert.equal(language('a dessert under 150', 'yes'), 'English');
+  assert.match(language('mujhe kuch meetha chahiye', 'yes'), /Hinglish/);
+  assert.equal(language('कुछ मीठा'), 'Hindi');
 });
 
 test('priceLimit reads prices, not minutes', () => {
