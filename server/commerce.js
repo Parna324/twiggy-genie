@@ -178,10 +178,13 @@ async function createPreview(q, user, version, total, secondCheck) {
   return { confirmation_id: id, expires_at: row.expires_at.toISOString() };
 }
 
-export async function previewOrder(user) {
+export async function previewOrder(user, { max_total } = {}) {
   const state = await readCart(db, user);
   assertOrderable(user, state);
   const summary = describeCart(user, state);
+  if (max_total && summary.total > max_total) {
+    throw new AppError('OVER_LIMIT', `The total ₹${summary.total} is over the ₹${max_total} the user asked for. Find something within ₹${max_total}, or tell the user and ask for a new limit.`);
+  }
   const reasons = secondCheckReasons(summary.total, user.budget);
   return {
     ...summary,

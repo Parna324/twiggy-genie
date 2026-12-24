@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../server/app.js';
-import { isYes, runTurn } from '../server/agent.js';
+import { isYes, priceLimit, runTurn } from '../server/agent.js';
 import { streamModel } from '../server/llm.js';
 import { trackOrder, viewCart } from '../server/commerce.js';
 import { makeUser, setup } from './fixture.js';
@@ -126,6 +126,33 @@ test('a busy model falls back to the next one', async () => {
   await streamModel([], [], () => {});
   assert.deepEqual(asked.slice(3), ['second', 'first', 'second', 'second'], 'the model that recovered goes first');
   fake.close();
+});
+
+test('a price limit from an earlier message still holds, in code', async () => {
+  const user = await makeUser();
+  await say(user, 'something under ₹100', 'How about dal?');
+  const { stats } = await say(user, 'fine, show me the preview', ['add_to_cart', { dish_id: 'd-dal' }], ['preview_order', {}], 'That is over your limit.');
+  assert.deepEqual(stats.tools.map((t) => t.ok), [true, false]);
+  const second = await say(user, 'no limit, go on', ['preview_order', {}], 'Confirm?');
+  assert.equal(second.stats.tools[0].ok, true);
+});
+
+test('priceLimit reads prices, not minutes', () => {
+  const limit = (...texts) => priceLimit(texts.map((content) => ({ role: 'user', content })));
+  assert.equal(limit('something spicy under 300 that arrives in 30 minutes'), 300);
+  assert.equal(limit('dinner within 30 minutes'), null);
+  assert.equal(limit('200 rupees ke andar kuch meetha'), 200);
+  assert.equal(limit('dessert under 150', 'your best suggestion is fine'), 150);
+  assert.equal(limit('dessert under 150', '₹399 is fine'), 399);
+  assert.equal(limit('snacks under ₹1,200', 'price does not matter'), null);
+  assert.equal(limit('make it 2'), null);
+});
+
+test('if the model fails after ordering, the user is told the order went through', async () => {
+  const user = await makeUser();
+  await say(user, 'dal', ['add_to_cart', { dish_id: 'd-dal' }], ['preview_order', {}], 'Confirm?');
+  const { reply } = await say(user, 'yes', ['place_order', lastId], ['track_order', () => { throw new Error('503'); }]);
+  assert.match(reply, /Order placed/);
 });
 
 test('isYes accepts a clear yes only', () => {

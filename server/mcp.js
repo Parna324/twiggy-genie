@@ -75,9 +75,9 @@ const TOOLS = {
   view_cart: { description: 'Show the current cart.', input: {}, output: cart.shape, readOnly: true, run: (user) => shop.viewCart(user) },
   preview_order: {
     description: 'Check the cart and get a confirmation_id, valid for 10 minutes. Show the user the items, total, address and ETA, then wait for a clear yes before calling place_order.',
-    input: {},
+    input: { max_total: z.number().positive().optional().describe('The most the user said they want to pay for this order, in ₹') },
     output: { ...cart.shape, address: z.string(), confirmation_id: z.string(), expires_at: z.string(), needs_second_confirmation: z.boolean() },
-    run: (user) => shop.previewOrder(user),
+    run: (user, args) => shop.previewOrder(user, args),
   },
   place_order: {
     description: 'Place the order the user has just confirmed. Needs the confirmation_id from preview_order. If "placed" is false, the order is NOT placed: ask the user again, then use the new confirmation_id.',
