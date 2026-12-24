@@ -40,7 +40,10 @@ async function request(messages, tools) {
         body: JSON.stringify({ model, messages, tools, stream: true, stream_options: { include_usage: true } }),
         signal: AbortSignal.any([abort.signal, AbortSignal.timeout(TOTAL_MS)]),
       });
-      if (res.ok) return { res, model };
+      if (res.ok) {
+        restUntil.delete(model);
+        return { res, model };
+      }
       problem = `${model} returned ${res.status}: ${(await res.text()).replace(/\s+/g, ' ').slice(0, 200)}`;
       const tryAnother = res.status === 404 || res.status === 429 || res.status >= 500;
       if (!tryAnother) break;

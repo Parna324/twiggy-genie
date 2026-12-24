@@ -113,7 +113,7 @@ test('a busy model falls back to the next one', async () => {
     let body = '';
     for await (const chunk of req) body += chunk;
     asked.push(JSON.parse(body).model);
-    if (asked.length === 1) return res.writeHead(503).end('busy');
+    if ([1, 4, 5].includes(asked.length)) return res.writeHead(503).end('busy');
     res.end('data: {"choices":[{"delta":{"content":"Hi"}}]}\n\ndata: [DONE]\n\n');
   }).listen(0);
   await new Promise((r) => fake.once('listening', r));
@@ -122,6 +122,9 @@ test('a busy model falls back to the next one', async () => {
   assert.deepEqual([message.content, model, asked], ['Hi', 'second', ['first', 'second']]);
   await streamModel([], [], () => {});
   assert.deepEqual(asked, ['first', 'second', 'second'], 'the busy model is not asked first again');
+  await streamModel([], [], () => {}); // both busy, then the second recovers
+  await streamModel([], [], () => {});
+  assert.deepEqual(asked.slice(3), ['second', 'first', 'second', 'second'], 'the model that recovered goes first');
   fake.close();
 });
 

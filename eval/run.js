@@ -94,7 +94,12 @@ async function runIntent({ id, profile, text, expect }) {
 
 const runs = [];
 async function worker() {
-  for (let intent = intents.shift(); intent; intent = intents.shift()) report(await runIntent(intent));
+  for (let intent = intents.shift(); intent; intent = intents.shift()) {
+    report(await runIntent(intent).catch((err) => ({
+      id: intent.id, text: intent.text, turns: [], tools: 0, seconds: 0, input: 0, output: 0, models: {},
+      violations: [], failedChecks: [`run stopped: ${err.message}`], modelFailed: true, pass: false,
+    })));
+  }
 }
 function report(run) {
   runs.push(run);
