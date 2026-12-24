@@ -4,7 +4,7 @@ import { db } from '../server/db.js';
 import * as shop from '../server/commerce.js';
 import { logIn, signUp, signupInput, updateProfile, userForToken } from '../server/auth.js';
 import { advanceOrders } from '../server/simulator.js';
-import { effectiveRules, whyBlocked } from '../server/rules.js';
+import { effectiveRules, unlabelled, whyBlocked } from '../server/rules.js';
 import { INJECTION, makeUser, setup } from './fixture.js';
 
 before(setup);
@@ -51,7 +51,17 @@ test('a one-off limit tightens the profile and stays with the cart', async () =>
   await rejects(shop.addToCart(user, { dish_id: 'd-chicken' }), 'NOT_ALLOWED');
   await rejects(shop.addToCart(user, { dish_id: 'd-paneer', diet: 'nonveg' }), 'NOT_ALLOWED');
   assert.equal(effectiveRules({ diet: 'jain', allergens: [] }, { diet: 'nonveg' }).diet, 'jain');
-  assert.ok(whyBlocked({ allergens: ['cashew'], kind: 'veg', name: 'x' }, { diet: 'veg', allergens: ['nut'] }));
+});
+
+test('allergy words are understood, and unlabelled ones are flagged', () => {
+  const blocked = (word, dish) => whyBlocked({ kind: 'veg', name: 'Dish', allergens: [], ...dish }, effectiveRules({ diet: 'nonveg', allergens: [word] }));
+  assert.ok(blocked('Peanuts', { allergens: ['peanut'] }));
+  assert.ok(blocked('nuts', { allergens: ['tree_nut'] }));
+  assert.ok(blocked('cashew nuts', { allergens: ['tree_nut'] }));
+  assert.ok(blocked('milk', { allergens: ['dairy'] }));
+  assert.ok(blocked('fish', { name: 'Fish Fry' }));
+  assert.equal(blocked('peanut', { allergens: ['dairy'] }), null);
+  assert.deepEqual(unlabelled(['peanut', 'nut', 'sesame']), ['sesame']);
 });
 
 test('quantities can be added, set and removed, and carts do not mix restaurants', async () => {

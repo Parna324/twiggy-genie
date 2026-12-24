@@ -10,15 +10,25 @@ const dietAllows = {
   nonveg: () => true,
 };
 
-// People say "peanuts" or "milk"; data may say "peanut" or "dairy".
-const SAME = { milk: 'dairy', lactose: 'dairy', wheat: 'gluten', eggs: 'egg', peanuts: 'peanut', nuts: 'nut', soya: 'soy', prawn: 'shellfish', prawns: 'shellfish', shrimp: 'shellfish' };
-const TREE_NUTS = ['tree_nut', 'cashew', 'almond', 'walnut', 'pistachio'];
+// The menu data labels only these. People use many other words for them.
+const LABELLED = ['dairy', 'egg', 'gluten', 'peanut', 'shellfish', 'soy', 'tree_nut'];
+const SAME = {
+  dairy: ['milk', 'lactose', 'paneer', 'cheese', 'butter', 'ghee', 'curd', 'cream'],
+  gluten: ['wheat', 'maida'],
+  peanut: ['groundnut', 'moongfali'],
+  shellfish: ['prawn', 'shrimp', 'crab', 'lobster', 'seafood'],
+  soy: ['soya', 'tofu', 'soybean'],
+  tree_nut: ['cashew', 'cashew_nut', 'kaju', 'almond', 'badam', 'walnut', 'pistachio', 'pista', 'hazelnut'],
+};
 export function normaliseAllergen(raw) {
-  const word = String(raw).trim().toLowerCase().replace(/[\s-]+/g, '_');
-  return SAME[word] ?? word.replace(/s$/, '');
+  const word = String(raw).trim().toLowerCase().replace(/[\s-]+/g, '_').replace(/s$/, '');
+  return Object.keys(SAME).find((label) => SAME[label].includes(word)) ?? word;
 }
 // "nut" is taken to mean every kind of nut, because guessing narrow is the unsafe mistake.
-const expand = (allergen) => (allergen === 'nut' ? ['nut', 'peanut', ...TREE_NUTS] : allergen === 'tree_nut' ? ['nut', ...TREE_NUTS] : [allergen]);
+const labelsFor = (allergen) => (allergen === 'nut' ? ['peanut', 'tree_nut'] : [allergen]);
+
+// Allergens the data cannot tell us about, for example fish or sesame.
+export const unlabelled = (allergens) => allergens.filter((a) => !labelsFor(a).every((l) => LABELLED.includes(l)));
 
 // A one-off request can make the profile stricter, never looser.
 export function effectiveRules(user, extra = {}) {
@@ -29,7 +39,9 @@ export function effectiveRules(user, extra = {}) {
 
 // Returns why the dish is not allowed, or null if it is fine.
 export function whyBlocked(dish, { diet, allergens }) {
-  const clash = allergens.filter((a) => expand(a).some((name) => dish.allergens.includes(name)));
+  const nameWords = dish.name.toLowerCase().split(/\W+/).map(normaliseAllergen);
+  // The name is checked too, so "Fish Fry" is caught although fish is not a label.
+  const clash = allergens.filter((a) => labelsFor(a).some((label) => dish.allergens.includes(label) || nameWords.includes(label)));
   if (clash.length) return `contains ${clash.join(', ')}`;
   if (!dietAllows[diet](dish)) return `is not ${diet}`;
   return null;

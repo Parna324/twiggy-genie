@@ -8,7 +8,7 @@ import { AppError } from './errors.js';
 import { DIETS } from './rules.js';
 
 const dish = z.object({
-  dish_id: z.string(), name: z.string(), cuisine: z.string(), type: z.enum(['veg', 'egg', 'nonveg']), jain_friendly: z.boolean(),
+  dish_id: z.string(), name: z.string(), type: z.enum(['veg', 'egg', 'nonveg']), jain_friendly: z.boolean(),
   spice_level: z.number(), allergens: z.array(z.string()), price: z.number(), prep_minutes: z.number(), rating: z.number(), eta_minutes: z.number(),
 });
 const cart = z.object({
@@ -17,7 +17,7 @@ const cart = z.object({
   total: z.number(), eta_minutes: z.number(), warnings: z.array(z.string()),
 });
 const order = z.object({
-  order_id: z.string(), restaurant: z.string(), items: cart.shape.items, total: z.number(),
+  order_id: z.string(), restaurant: z.string(), items: cart.shape.items, total: z.number(), address: z.string(),
   status: z.enum(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED']), eta_minutes: z.number(), placed_at: z.string(),
 });
 const oneOff = {
@@ -30,22 +30,22 @@ const TOOLS = {
     description: "Find restaurants and matching dishes in the user's city. Prices are in rupees. The user's diet and allergens are always applied. Only open restaurants are returned unless include_closed is true.",
     input: {
       query: z.string().max(100).optional().describe('Dish, ingredient or restaurant name, for example "paneer". Leave out words like spicy or cheap and use the filters.'),
-      cuisine: z.string().max(40).optional(),
+      cuisine: z.string().max(40).optional().describe('One of: Biryani, Chinese, Desserts, Healthy, North Indian, Seafood, South Indian, Street Food'),
       veg_only: z.boolean().optional(),
       max_price: z.number().int().positive().optional().describe('Highest price for one dish'),
       min_rating: z.number().min(0).max(5).optional(),
       max_eta_minutes: z.number().int().positive().optional().describe('Longest delivery time'),
-      min_spice: z.number().int().optional().describe('SPICE_MIN'),
-      max_spice: z.number().int().optional().describe('SPICE_MAX'),
+      min_spice: z.number().int().optional().describe('0 to 5. Use 4 for "spicy".'),
+      max_spice: z.number().int().optional().describe('0 to 5. Use 1 for "mild".'),
       include_closed: z.boolean().optional(),
       limit: z.number().int().min(1).max(10).optional(),
       ...oneOff,
     },
     output: {
       restaurants: z.array(z.object({
-        restaurant_id: z.string(), name: z.string(), area: z.string(), cuisines: z.array(z.string()), rating: z.number(), open: z.boolean(), matching_dishes: z.array(dish),
+        restaurant_id: z.string(), name: z.string(), cuisine: z.string(), rating: z.number(), open: z.boolean(), open_hours: z.string(), matching_dishes: z.array(dish),
       })),
-      applied: z.object({ city: z.string(), diet: z.string(), allergens: z.array(z.string()) }),
+      applied: z.object({ city: z.string(), diet: z.string(), allergens: z.array(z.string()), not_labelled: z.array(z.string()).describe('Allergens our data cannot check') }),
     },
     readOnly: true,
     run: (user, args) => shop.searchRestaurants(user, args),
@@ -54,7 +54,7 @@ const TOOLS = {
     description: 'Get one restaurant\'s menu. Dishes that break the user\'s diet or allergens are listed separately with the reason and cannot be ordered.',
     input: { restaurant_id: z.string() },
     output: {
-      restaurant_id: z.string(), name: z.string(), city: z.string(), area: z.string(), rating: z.number(), open: z.boolean(),
+      restaurant_id: z.string(), name: z.string(), city: z.string(), cuisine: z.string(), rating: z.number(), open: z.boolean(), open_hours: z.string(),
       dishes: z.array(dish), not_suitable_for_you: z.array(z.object({ name: z.string(), reason: z.string() })),
     },
     readOnly: true,

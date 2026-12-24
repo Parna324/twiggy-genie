@@ -23,20 +23,19 @@ CREATE TABLE IF NOT EXISTS restaurants (
   id text PRIMARY KEY,
   name text NOT NULL,
   city text NOT NULL,
-  area text NOT NULL,
   lat float8 NOT NULL,
   lng float8 NOT NULL,
-  cuisines text[] NOT NULL,
+  cuisine text NOT NULL,
   rating float8 NOT NULL,
   description text NOT NULL,                -- untrusted: some contain prompt injections
-  is_open boolean NOT NULL
+  open_hours text NOT NULL,
+  is_open boolean NOT NULL                 -- the dataset's flag decides; hours are shown for information
 );
 
 CREATE TABLE IF NOT EXISTS dishes (
   id text PRIMARY KEY,
   restaurant_id text NOT NULL REFERENCES restaurants,
   name text NOT NULL,
-  cuisine text NOT NULL,
   kind text NOT NULL CHECK (kind IN ('veg', 'egg', 'nonveg')),
   jain boolean NOT NULL,
   spice int NOT NULL,
@@ -79,6 +78,7 @@ CREATE TABLE IF NOT EXISTS orders (
   restaurant_id text NOT NULL REFERENCES restaurants,
   items jsonb NOT NULL,                     -- copy of names and prices at order time
   total int NOT NULL,
+  address text NOT NULL,
   eta_minutes int NOT NULL,
   status text NOT NULL,
   placed_at timestamptz NOT NULL DEFAULT now(),
