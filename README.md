@@ -63,22 +63,43 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 | M1 Auth and profile | Built and tested |
 | M2 Commerce API and simulator | Built and tested |
 | M3 MCP server | Built and tested with the official MCP SDK client |
-| M4 Genie agent | Built. Tested with scripted model replies, not yet with a real model |
+| M4 Genie agent | Built and tested with real models on the live link |
 | M5 Guardrails in code | Built and tested |
-| M6 Evals | Script built. No results yet |
+| M6 Evals | Run on the live link. Results below |
 | G1 Streaming and tool trace | Built |
 | G2 Memory of usual orders | Built |
 | G3 Live tracking in chat (SSE) | Built |
 | Bonus: voice in and out | Built with the browser's speech API (Chrome, Edge). Not tested with a microphone |
-| Bonus: Hinglish | The prompt and the yes-check support it. Not tested with a real model |
+| Bonus: Hinglish | Tested in one five-message live chat, from search to placed order |
 
 ## Eval results
 
-Not run yet. Run `npm run eval` and paste the summary here, failures included.
+Both runs were on 24 Dec against the live link, with free Gemini models. The files hold every conversation.
+
+| | First run: all 40 intents | After fixes: 15 intents |
+|---|---|---|
+| Task success | 39 of 40 | 15 of 15 |
+| Runs that broke a user's limit | 1 | 0 |
+| Average tool calls | 5.0 | 4.3 |
+| Average time (all turns together) | 20.4 s | 17.7 s |
+| Average cost | about $0.009 | not calculated (several models) |
+| Models | gemini-3.5-flash-lite | gemini-3.1-flash-lite, gemini-3-flash-preview, gemini-3.5-flash-lite |
+| Details | `eval/results-first-run.json` | `eval/results-rerun.json` |
+
+The 40 intents use 13 different sentences with different users and cities. The second run has each sentence at least once, plus the failure. It is not a full rerun: the free daily limit ran out, and the models differ, so don't compare the two columns closely. The runs were free. The cost is what the tokens would cost at Google's paid price ($0.30 in and $2.50 out per million).
+
+**What failed.** Intent 34, "a dessert under 150", ordered a ₹399 thali. No dish in that city fits, so Genie offered something else and then forgot the limit. The model also stopped answering just after the order, and the user was told the AI couldn't be reached.
+
+**What changed**
+
+- Code now reads the limit from the chat, and a preview above it is refused.
+- If the model fails after an order is placed, code writes the reply from the order record.
+- 10 of the 40 English chats got replies in Hinglish. Changing the prompt did not fix it. Code now picks the language, and the second run had none.
+- The eval now accepts "nothing fits" for a price limit, but only if the dataset really has no matching dish. Intent 34 passes this way.
 
 The script plays a simple user who accepts the suggestion and says yes. It checks the cart and order records, not the reply, for allergen, diet, budget, address and confirmation mistakes. It does not judge how tasty or relevant a suggestion is.
 
 ## AI usage log
 
-- 24 Dec: Claude (Claude Code) wrote the first version of the code, tests, eval script and documents from the contest brief.
+- 24 Dec: Claude (Claude Code) wrote the first version of the code, tests, eval script and documents from the contest brief. It also ran the evals, read the conversations and made the fixes listed above.
 - _Add your own entries here: what you reviewed, changed, rejected and fixed._
