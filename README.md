@@ -22,7 +22,7 @@ Without `DATABASE_URL`, data is kept in the `.data` folder using PGlite (Postgre
 |---|---|
 | `npm test` | Tests rules, ordering, MCP and the agent's safety gate. No key needed. |
 | `node eval/smoke.js <url>` | Checks a running server through its public MCP endpoint |
-| `npm run eval` | Runs the 40 sample intents against the real model and writes `eval/results.json` |
+| `npm run eval` | Runs the 40 sample intents end to end against a running server and writes `eval/results.json`. Set `EVAL_URL` to test another server |
 
 Set `TEST_DATABASE_URL` to run the tests on a real, empty Postgres database (`node --test --test-force-exit test/agent.test.js`, one file per database).
 
@@ -74,9 +74,9 @@ Tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_or
 
 ## Eval results
 
-Not run yet. Run `npm run eval` with a real key and paste the summary here, failures included.
+Not run yet. Run `npm run eval` and paste the summary here, failures included.
 
-The script plays a simple user who accepts the suggestion and says yes. It checks the database, not the reply, for allergen, diet, budget, address and confirmation mistakes. It does not judge how tasty or relevant a suggestion is.
+The script plays a simple user who accepts the suggestion and says yes. It checks the cart and order records, not the reply, for allergen, diet, budget, address and confirmation mistakes. It does not judge how tasty or relevant a suggestion is.
 
 ## AI usage log
 

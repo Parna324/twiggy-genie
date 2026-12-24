@@ -105,8 +105,8 @@ export function createApp({ mcpUrl, model }) {
     busy.add(req.user.id);
     const emit = openStream(res);
     try {
-      await runTurn({ user: req.user, token: req.token, mcpUrl: mcpUrl(), text: message, emit, model });
-      emit('done');
+      const { stats } = await runTurn({ user: req.user, token: req.token, mcpUrl: mcpUrl(), text: message, emit, model });
+      emit('done', { stats: { failed: stats.failed, models: stats.models, input_tokens: stats.input, output_tokens: stats.output } });
     } catch (err) {
       console.error(err);
       emit('error', { message: 'Something went wrong. Please try again.' });

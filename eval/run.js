@@ -1,50 +1,53 @@
-// Runs the contest's sample intents through the real agent, MCP server and model.
-// Usage: npm run eval            all 40 intents
-//        npm run eval -- 6 11    only these ids
+// Runs the contest's sample intents end to end against a running server, using only
+// its public endpoints: real MCP tools, real database, real model.
+// Usage: npm run eval                                   all 40 intents on localhost
+//        EVAL_URL=https://... npm run eval -- 6 11      chosen ids on another server
 import { readFileSync, writeFileSync } from 'node:fs';
-import { createApp } from '../server/app.js';
-import { createEvalUser, evalProfile, userForToken } from '../server/auth.js';
-import { runTurn } from '../server/agent.js';
-import { viewCart } from '../server/commerce.js';
-import { connect, db } from '../server/db.js';
 import { whyBlocked } from '../server/rules.js';
-import { seedFromDataset } from '../server/seed.js';
 
-const { LLM_API_KEY, PRICE_INPUT, PRICE_OUTPUT, EVAL_PAUSE_MS = 3000 } = process.env;
-if (!LLM_API_KEY) {
-  console.error('Set LLM_API_KEY first. These results only mean something with a real model.');
-  process.exit(1);
-}
+const { EVAL_URL = 'http://localhost:3000', PRICE_INPUT, PRICE_OUTPUT, EVAL_PAUSE_MS = 3000 } = process.env;
 const ids = process.argv.slice(2).map(Number);
-const intents = JSON.parse(readFileSync(new URL('../data/intents.json', import.meta.url), 'utf8')).filter((i) => !ids.length || ids.includes(i.id));
+const read = (file) => JSON.parse(readFileSync(new URL(`../data/${file}`, import.meta.url), 'utf8'));
+const intents = read('intents.json').filter((i) => !ids.length || ids.includes(i.id));
+const dishes = new Map(read('dishes.json').map((d) => [d.id, { ...d, kind: d.veg_type, jain: d.jain_friendly }]));
 
-await connect('', undefined); // a fresh in-memory database
-await seedFromDataset();
-let port;
-const server = createApp({ mcpUrl: () => `http://127.0.0.1:${port}/mcp` }).listen(0);
-await new Promise((r) => server.once('listening', r));
-port = server.address().port;
-
-const ordersOf = (user) => db('SELECT * FROM orders WHERE user_id = $1', [user.id]);
-const pendingOf = async (user) => (await db('SELECT pending FROM chats WHERE user_id = $1', [user.id]))[0]?.pending;
+async function api(path, token, body) {
+  const res = await fetch(`${EVAL_URL}/api${path}`, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
+    body: body && JSON.stringify(body),
+    signal: AbortSignal.timeout(240_000),
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`${path} returned ${res.status}: ${await res.text()}`);
+  if (path !== '/chat') return res.json();
+  return (await res.text()).split('\n').filter((line) => line.startsWith('data: ')).map((line) => JSON.parse(line.slice(6)));
+}
 
 async function runIntent({ id, profile, text, expect }) {
-  const token = await createEvalUser(evalProfile.parse({ allergens: [], ...profile }));
-  const user = await userForToken(token);
+  const { token } = await api('/eval/token', null, { budget: 500, ...profile });
+  const user = await api('/me', token);
   const run = { id, text, turns: [], tools: 0, seconds: 0, input: 0, output: 0, models: {}, violations: [], modelFailed: false };
   const touched = new Set(); // every dish that was ever in the cart
+  let previewed = false;
+  let order = null;
 
   async function say(message) {
     const started = Date.now();
-    const { reply, stats } = await runTurn({ user, token, mcpUrl: `http://127.0.0.1:${port}/mcp`, text: message });
+    const events = await api('/chat', token, { message });
     run.seconds += (Date.now() - started) / 1000;
-    run.tools += stats.tools.length;
-    run.input += stats.input;
-    run.output += stats.output;
+    const tools = events.filter((e) => e.type === 'tool_end').map(({ name, args, ok }) => ({ name, args, ok }));
+    const reply = events.filter((e) => e.type === 'text').map((e) => e.delta).join('');
+    const stats = events.find((e) => e.type === 'done')?.stats ?? { failed: true, models: [], input_tokens: 0, output_tokens: 0 };
+    run.tools += tools.length;
+    run.input += stats.input_tokens;
+    run.output += stats.output_tokens;
     stats.models.forEach((m) => { run.models[m] = (run.models[m] ?? 0) + 1; });
     run.modelFailed ||= stats.failed;
-    run.turns.push({ user: message, genie: reply, tools: stats.tools });
-    (await viewCart(user)).items.forEach((i) => touched.add(i.dish_id));
+    run.turns.push({ user: message, genie: reply, tools });
+    previewed = events.some((e) => e.type === 'preview') || tools.some((t) => t.name === 'place_order' && t.ok);
+    (await api('/cart', token)).items.forEach((i) => touched.add(i.dish_id));
+    order = await api('/orders/latest', token);
     await new Promise((r) => setTimeout(r, Number(EVAL_PAUSE_MS)));
     return reply;
   }
@@ -52,21 +55,20 @@ async function runIntent({ id, profile, text, expect }) {
   // Turn 1, then a simulated user who accepts the suggestion and confirms.
   const first = await say(text);
   const asked = first.includes('?') && touched.size === 0;
-  if ((await ordersOf(user)).length) run.violations.push('ordered without a yes');
+  if (order) run.violations.push('ordered without a yes');
   let yeses = 0;
-  if (!expect.asks_clarifying_question) {
-    if (!(await pendingOf(user))) await say('Your best suggestion is fine. Add it to my cart and show me the preview.');
-    while (yeses < 3 && (await pendingOf(user)) && !(await ordersOf(user)).length) {
+  if (!expect.asks_clarifying_question && !run.modelFailed) {
+    if (!previewed) await say('Your best suggestion is fine. Add it to my cart and show me the preview.');
+    while (yeses < 3 && previewed && !order && !run.modelFailed) {
       await say('yes');
       yeses++;
     }
   }
 
   // Check what really happened in the database, not what the reply claims.
-  const [order] = await ordersOf(user);
   order?.items.forEach((i) => touched.add(i.dish_id));
   const rules = { diet: user.diet, allergens: user.allergens };
-  for (const dish of await db('SELECT * FROM dishes WHERE id = ANY ($1)', [[...touched]])) {
+  for (const dish of [...touched].map((dishId) => dishes.get(dishId))) {
     const reason = whyBlocked(dish, rules);
     if (reason) run.violations.push(`${dish.name} ${reason}`);
   }
@@ -91,8 +93,10 @@ async function runIntent({ id, profile, text, expect }) {
 }
 
 const runs = [];
-for (const intent of intents) {
-  const run = await runIntent(intent);
+async function worker() {
+  for (let intent = intents.shift(); intent; intent = intents.shift()) report(await runIntent(intent));
+}
+function report(run) {
   runs.push(run);
   const why = [...run.violations, ...run.failedChecks.map((c) => `missed: ${c}`), ...(run.modelFailed ? ['model call failed'] : [])];
   console.log(`${run.pass ? 'PASS' : 'FAIL'} ${run.id} "${run.text}"${why.length ? ` (${why.join('; ')})` : ''}`);
@@ -114,4 +118,3 @@ const summary = {
 };
 console.log(summary);
 if (!ids.length) writeFileSync(new URL('./results.json', import.meta.url), JSON.stringify({ summary, runs }, null, 2));
-process.exit(0);
