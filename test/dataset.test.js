@@ -7,7 +7,7 @@ import { seedFromDataset } from '../server/seed.js';
 import { makeUser } from './fixture.js';
 
 const read = (f) => JSON.parse(readFileSync(new URL(`../data/${f}`, import.meta.url), 'utf8'));
-before(async () => { await connect('', undefined); await seedFromDataset(); });
+before(async () => { await connect(process.env.TEST_DATABASE_URL); await seedFromDataset(); });
 
 test('every sample profile gets only safe dishes, with no description text', async () => {
   const dishes = new Map(read('dishes.json').map((d) => [d.id, d]));

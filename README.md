@@ -23,6 +23,8 @@ Without `DATABASE_URL`, data is kept in the `.data` folder using PGlite (Postgre
 | `npm test` | Tests rules, ordering, MCP and the agent's safety gate. No key needed. |
 | `npm run eval` | Runs the 40 sample intents against the real model and writes `eval/results.json` |
 
+Set `TEST_DATABASE_URL` to run the tests on a real, empty Postgres database (`node --test --test-force-exit test/agent.test.js`, one file per database).
+
 ## Connect an MCP client
 
 The endpoint is `POST /mcp` (Streamable HTTP) with `Authorization: Bearer <token>`.
