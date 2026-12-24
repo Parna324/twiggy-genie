@@ -2,7 +2,7 @@
 
 Order food from any AI assistant. Twiggy has a food-ordering backend, a remote MCP server on top of it, and Genie, a web agent that uses the same MCP tools.
 
-**Live link:** not deployed yet
+**Live link:** https://twiggy-genie-3rzl.onrender.com (free hosting: the first visit after a quiet spell can take about a minute)
 
 **Test login:** `demo@example.com` / `twiggy-demo` (vegetarian, allergic to peanut, Bengaluru). It is shared, so please sign up for your own account to test alone.
 
@@ -21,6 +21,7 @@ Without `DATABASE_URL`, data is kept in the `.data` folder using PGlite (Postgre
 | Command | What it does |
 |---|---|
 | `npm test` | Tests rules, ordering, MCP and the agent's safety gate. No key needed. |
+| `node eval/smoke.js <url>` | Checks a running server through its public MCP endpoint |
 | `npm run eval` | Runs the 40 sample intents against the real model and writes `eval/results.json` |
 
 Set `TEST_DATABASE_URL` to run the tests on a real, empty Postgres database (`node --test --test-force-exit test/agent.test.js`, one file per database).

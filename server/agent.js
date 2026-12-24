@@ -75,7 +75,7 @@ export async function runTurn({ user, token, mcpUrl, text, emit = () => {}, mode
   const messages = [...trim(chat.messages), { role: 'user', content: text }];
   let approvedId = isYes(text) ? chat.pending?.confirmation_id : null;
   let pending = null;
-  const stats = { steps: 0, tools: [], input: 0, output: 0, failed: false };
+  const stats = { steps: 0, tools: [], models: [], input: 0, output: 0, failed: false };
 
   const client = new Client({ name: 'genie', version: '1.0.0' });
   let reply = '';
@@ -85,7 +85,8 @@ export async function runTurn({ user, token, mcpUrl, text, emit = () => {}, mode
     const system = { role: 'system', content: systemPrompt(user, await usualDishes(user)) };
 
     while (!reply && stats.steps++ < MAX_STEPS) {
-      const { message, usage } = await model([system, ...messages], tools, (delta) => emit('text', { delta }));
+      const { message, usage, model: usedModel } = await model([system, ...messages], tools, (delta) => emit('text', { delta }));
+      if (usedModel) stats.models.push(usedModel);
       stats.input += usage.input;
       stats.output += usage.output;
       if (!message.tool_calls) {
@@ -124,8 +125,9 @@ export async function runTurn({ user, token, mcpUrl, text, emit = () => {}, mode
     messages.push({ role: 'assistant', content: reply });
     emit('text', { delta: reply });
   }
-  // A failed turn keeps the old preview, so the user can simply say yes again.
-  if (stats.failed && !pending && !stats.tools.length) pending = chat.pending;
+  // If a plain "yes" failed before doing anything, the user can say yes again. Any other
+  // failed message ("make it two") may have been a change, so the old preview is dropped.
+  if (stats.failed && isYes(text) && !stats.tools.length) pending = chat.pending;
   await db('UPDATE chats SET messages = $2, pending = $3 WHERE user_id = $1', [user.id, JSON.stringify(messages), pending && JSON.stringify(pending)]);
   return { reply, stats };
 }

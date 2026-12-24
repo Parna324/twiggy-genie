@@ -13,26 +13,45 @@ async function* sseData(body) {
   }
 }
 
+const FIRST_BYTE_MS = 20_000;
+const TOTAL_MS = 60_000;
+
+// LLM_MODEL can list several models, separated by commas. Free models are often
+// busy, so when one is rate limited, down or silent we move on to the next.
 async function request(messages, tools) {
-  const { LLM_BASE_URL, LLM_MODEL, LLM_API_KEY } = process.env;
+  const { LLM_BASE_URL, LLM_MODEL = '', LLM_API_KEY } = process.env;
   if (!LLM_API_KEY) throw new Error('LLM_API_KEY is not set');
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${LLM_API_KEY}` },
-      body: JSON.stringify({ model: LLM_MODEL, messages, tools, stream: true, stream_options: { include_usage: true } }),
-      signal: AbortSignal.timeout(60_000),
-    });
-    if (res.ok) return res;
-    const retryable = res.status === 429 || res.status >= 500;
-    if (!retryable || attempt === 3) throw new Error(`Model API returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    await new Promise((r) => setTimeout(r, attempt * 2000));
+  const models = LLM_MODEL.split(',').map((m) => m.trim());
+  let problem;
+  for (let attempt = 0; attempt < models.length * 2; attempt++) {
+    if (attempt === models.length) await new Promise((r) => setTimeout(r, 2000));
+    const model = models[attempt % models.length];
+    const abort = new AbortController();
+    const slow = setTimeout(() => abort.abort(new Error('no answer in time')), FIRST_BYTE_MS);
+    try {
+      const res = await fetch(`${LLM_BASE_URL}/chat/completions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${LLM_API_KEY}` },
+        body: JSON.stringify({ model, messages, tools, stream: true, stream_options: { include_usage: true } }),
+        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(TOTAL_MS)]),
+      });
+      if (res.ok) return { res, model };
+      problem = `${model} returned ${res.status}: ${(await res.text()).replace(/\s+/g, ' ').slice(0, 200)}`;
+      const tryAnother = res.status === 404 || res.status === 429 || res.status >= 500;
+      if (!tryAnother) break;
+    } catch (err) {
+      problem = `${model}: ${err.message}`;
+    } finally {
+      clearTimeout(slow);
+    }
+    console.warn('Model problem:', problem);
   }
+  throw new Error(problem);
 }
 
 // Calls onText as words arrive. Returns the finished assistant message and token usage.
 export async function streamModel(messages, tools, onText) {
-  const res = await request(messages, tools);
+  const { res, model } = await request(messages, tools);
   let content = '';
   let usage = {};
   const calls = [];
@@ -55,5 +74,5 @@ export async function streamModel(messages, tools, onText) {
   const tool_calls = calls.filter(Boolean).map((c, i) => ({ ...c, id: c.id || `call_${i}` }));
   const message = { role: 'assistant', content: content || null };
   if (tool_calls.length) message.tool_calls = tool_calls;
-  return { message, usage: { input: usage.prompt_tokens ?? 0, output: usage.completion_tokens ?? 0 } };
+  return { message, model, usage: { input: usage.prompt_tokens ?? 0, output: usage.completion_tokens ?? 0 } };
 }

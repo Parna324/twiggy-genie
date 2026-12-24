@@ -1,9 +1,11 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createApp } from '../server/app.js';
 import { isYes, runTurn } from '../server/agent.js';
+import { streamModel } from '../server/llm.js';
 import { trackOrder, viewCart } from '../server/commerce.js';
 import { makeUser, setup } from './fixture.js';
 
@@ -95,6 +97,30 @@ test('a model outage keeps the cart and the preview', async () => {
   assert.equal((await viewCart(user)).total, 180);
   await say(user, 'yes', ['place_order', lastId], 'Placed!');
   assert.equal((await trackOrder(user)).total, 180);
+});
+
+test('if a change request fails, a later yes cannot order the old cart', async () => {
+  const user = await makeUser();
+  await say(user, 'order dal', ['add_to_cart', { dish_id: 'd-dal' }], ['preview_order', {}], 'Confirm?');
+  await runTurn({ user, token: user.token, mcpUrl: `${base}/mcp`, text: 'make it two', model: async () => { throw new Error('503'); } });
+  await say(user, 'yes', ['place_order', lastId], 'Let me show the preview again.');
+  await assert.rejects(trackOrder(user));
+});
+
+test('a busy model falls back to the next one', async () => {
+  const asked = [];
+  const fake = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    asked.push(JSON.parse(body).model);
+    if (asked.length === 1) return res.writeHead(503).end('busy');
+    res.end('data: {"choices":[{"delta":{"content":"Hi"}}]}\n\ndata: [DONE]\n\n');
+  }).listen(0);
+  await new Promise((r) => fake.once('listening', r));
+  Object.assign(process.env, { LLM_BASE_URL: `http://127.0.0.1:${fake.address().port}`, LLM_MODEL: 'first, second', LLM_API_KEY: 'x' });
+  const { message, model } = await streamModel([], [], () => {});
+  fake.close();
+  assert.deepEqual([message.content, model, asked], ['Hi', 'second', ['first', 'second']]);
 });
 
 test('isYes accepts a clear yes only', () => {

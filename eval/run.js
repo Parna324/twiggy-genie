@@ -10,7 +10,7 @@ import { connect, db } from '../server/db.js';
 import { whyBlocked } from '../server/rules.js';
 import { seedFromDataset } from '../server/seed.js';
 
-const { LLM_API_KEY, LLM_MODEL, PRICE_INPUT, PRICE_OUTPUT, EVAL_PAUSE_MS = 3000 } = process.env;
+const { LLM_API_KEY, PRICE_INPUT, PRICE_OUTPUT, EVAL_PAUSE_MS = 3000 } = process.env;
 if (!LLM_API_KEY) {
   console.error('Set LLM_API_KEY first. These results only mean something with a real model.');
   process.exit(1);
@@ -31,7 +31,7 @@ const pendingOf = async (user) => (await db('SELECT pending FROM chats WHERE use
 async function runIntent({ id, profile, text, expect }) {
   const token = await createEvalUser(evalProfile.parse({ allergens: [], ...profile }));
   const user = await userForToken(token);
-  const run = { id, text, turns: [], tools: 0, seconds: 0, input: 0, output: 0, violations: [], modelFailed: false };
+  const run = { id, text, turns: [], tools: 0, seconds: 0, input: 0, output: 0, models: {}, violations: [], modelFailed: false };
   const touched = new Set(); // every dish that was ever in the cart
 
   async function say(message) {
@@ -41,6 +41,7 @@ async function runIntent({ id, profile, text, expect }) {
     run.tools += stats.tools.length;
     run.input += stats.input;
     run.output += stats.output;
+    stats.models.forEach((m) => { run.models[m] = (run.models[m] ?? 0) + 1; });
     run.modelFailed ||= stats.failed;
     run.turns.push({ user: message, genie: reply, tools: stats.tools });
     (await viewCart(user)).items.forEach((i) => touched.add(i.dish_id));
@@ -101,7 +102,7 @@ const sum = (key) => runs.reduce((n, r) => n + r[key], 0);
 const cost = PRICE_INPUT && PRICE_OUTPUT ? (sum('input') * PRICE_INPUT + sum('output') * PRICE_OUTPUT) / 1e6 : null;
 const summary = {
   date: new Date().toISOString().slice(0, 10),
-  model: LLM_MODEL,
+  model_calls: runs.reduce((all, r) => { for (const [m, n] of Object.entries(r.models)) all[m] = (all[m] ?? 0) + n; return all; }, {}),
   intents: runs.length,
   passed: runs.filter((r) => r.pass).length,
   runs_with_constraint_violations: runs.filter((r) => r.violations.length).length,
@@ -111,6 +112,6 @@ const summary = {
   average_tokens: Math.round((sum('input') + sum('output')) / runs.length),
   average_cost_usd: cost === null ? 'set PRICE_INPUT and PRICE_OUTPUT' : +(cost / runs.length).toFixed(5),
 };
-console.table(summary);
+console.log(summary);
 if (!ids.length) writeFileSync(new URL('./results.json', import.meta.url), JSON.stringify({ summary, runs }, null, 2));
 process.exit(0);
