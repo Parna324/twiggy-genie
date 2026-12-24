@@ -11,6 +11,9 @@ const STATUS = {
 };
 const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
 
+// The model marks names with **stars**. React escapes everything else.
+const bold = (text) => text && text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
+
 function Preview({ data }) {
   if (!data.items) return null; // the second confirmation has no item list
   return (
@@ -42,7 +45,7 @@ function Message({ m }) {
         </details>
       )}
       {m.preview && <Preview data={m.preview} />}
-      {m.text || (!m.tools?.length && m.role === 'assistant' && 'Thinking…')}
+      {bold(m.text) || (!m.tools?.length && m.role === 'assistant' && 'Thinking…')}
     </div>
   );
 }
