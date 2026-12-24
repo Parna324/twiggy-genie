@@ -119,8 +119,10 @@ test('a busy model falls back to the next one', async () => {
   await new Promise((r) => fake.once('listening', r));
   Object.assign(process.env, { LLM_BASE_URL: `http://127.0.0.1:${fake.address().port}`, LLM_MODEL: 'first, second', LLM_API_KEY: 'x' });
   const { message, model } = await streamModel([], [], () => {});
-  fake.close();
   assert.deepEqual([message.content, model, asked], ['Hi', 'second', ['first', 'second']]);
+  await streamModel([], [], () => {});
+  assert.deepEqual(asked, ['first', 'second', 'second'], 'the busy model is not asked first again');
+  fake.close();
 });
 
 test('isYes accepts a clear yes only', () => {

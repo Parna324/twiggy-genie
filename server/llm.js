@@ -13,15 +13,20 @@ async function* sseData(body) {
   }
 }
 
-const FIRST_BYTE_MS = 20_000;
+const FIRST_BYTE_MS = 10_000;
 const TOTAL_MS = 60_000;
+const REST_MS = 5 * 60_000;
+const restUntil = new Map(); // model -> time before which we try the others first
 
 // LLM_MODEL can list several models, separated by commas. Free models are often
-// busy, so when one is rate limited, down or silent we move on to the next.
+// busy, so when one is rate limited, down or silent we move on to the next, and
+// try the failed one last for a few minutes so later replies don't wait for it.
 async function request(messages, tools) {
   const { LLM_BASE_URL, LLM_MODEL = '', LLM_API_KEY } = process.env;
   if (!LLM_API_KEY) throw new Error('LLM_API_KEY is not set');
-  const models = LLM_MODEL.split(',').map((m) => m.trim());
+  const resting = (model) => (restUntil.get(model) ?? 0) > Date.now();
+  const listed = LLM_MODEL.split(',').map((m) => m.trim());
+  const models = [...listed.filter((m) => !resting(m)), ...listed.filter(resting)];
   let problem;
   for (let attempt = 0; attempt < models.length * 2; attempt++) {
     if (attempt === models.length) await new Promise((r) => setTimeout(r, 2000));
@@ -44,6 +49,7 @@ async function request(messages, tools) {
     } finally {
       clearTimeout(slow);
     }
+    restUntil.set(model, Date.now() + REST_MS);
     console.warn('Model problem:', problem);
   }
   throw new Error(problem);
